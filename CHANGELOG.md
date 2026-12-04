@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning][].
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+All new options are off by default; existing behaviour is unchanged.
+
+- `impute` / `embed_and_impute` gain `return_var` (per-cell, per-gene variance of the decoded rate
+  across Monte Carlo passes, stored in `layers['imputed_var']`) and `mc_latent_sample`
+  (`False` = posterior mean per pass, i.e. masking-only MC). `impute` now exposes `mc_impute`
+  (`False` = a single deterministic pass).
+- New ablation switches in the model config:
+  - `training_mode`: `"two_stage"` (default), `"plain_ae"` (no teacher; panel encoder and decoder
+    trained end-to-end) or `"single_stage"` (teacher and student optimised jointly).
+  - `library_mode`: `"encoder"` (default, variational library-size encoder) or `"observed_panel"`
+    (log total panel count, no library encoder).
+  - `lambda_pearson_train`: Stage-2-only Pearson weight (`None` = same as `lambda_pearson`).
+  - `freeze_library_train`: keep the Stage-1 library encoder fixed in Stage 2.
+- `batch_infer_mode="index:<k>"` decodes all query cells with one fixed reference batch.
+- Fix: `fit(freeze_pretrained=True)` now actually freezes the decoder in Stage 2.
+
 - Added the `cellpin` agent skill (`skills/cellpin/`, also shipped in the package as
   `cellpin/skills/cellpin/`): intake checklist, preflight input checker, workflow, best practices
   and troubleshooting for coding agents.

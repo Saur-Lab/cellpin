@@ -9,7 +9,7 @@ abstract: >-
   full-transcriptome spatial datasets.
 type: software
 license: MIT
-version: 0.1.1
+version: 0.4.0
 repository-code: "https://github.com/Saur-Lab/cellpin"
 url: "https://cellpin.readthedocs.io/"
 authors:
