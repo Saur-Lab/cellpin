@@ -33,10 +33,20 @@ DEFAULT_PARAMS = {
     "lambda_snn": 0.085,
     "lambda_distill": 1.0,
     "lambda_pearson": 0.05,
+    # Stage-2 (student) Pearson weight; None = same as lambda_pearson (ablation switch)
+    "lambda_pearson_train": None,
     "reconstruct_panel": True,
     "distillation_mode": "mse",
     "snn_temperature_init": 0.173,
     "exclude_panel": False,
+    # Ablation switches (defaults = standard Cellpin)
+    # training_mode: "two_stage" | "plain_ae" (no teacher, panel->full ELBO only)
+    #                | "single_stage" (teacher + student optimised jointly)
+    "training_mode": "two_stage",
+    # library_mode: "encoder" (variational library encoder) | "observed_panel" (log panel total)
+    "library_mode": "encoder",
+    # freeze_library_train: keep the Stage-1 library encoder fixed in Stage 2 (ablation switch)
+    "freeze_library_train": False,
     # Optimiser
     "lr": 0.00021,
     "weight_decay": 1.3e-6,
