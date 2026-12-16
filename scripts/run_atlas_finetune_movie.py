@@ -381,6 +381,7 @@ def main() -> None:
         sp_dataset,
         sc_type_labels=sc_adata.obs[cell_type_col].values,
         sp_type_labels=np.asarray(fixed_annotation),
+        sp_type_confidence=np.asarray(sp_adata.obs["cellpin_annotation_certainty"]),
         train_epochs=finetune_epochs,
         batch_size=batch_size * 2,
         early_stopping_patience=10,

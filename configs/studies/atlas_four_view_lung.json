@@ -1,0 +1,59 @@
+{
+  "study_id": "atlas-four-view-20261004",
+  "view_mode": "clean_corrupted",
+  "original": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-shift-lung-cancer-20261002",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "caps": [],
+  "panels": [],
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "clean_tolerance": 0.005,
+  "ridge_alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "bootstrap_draws": 2000,
+  "gpu_concurrency": 2,
+  "selection_rule": "Use the original 3000 source-validation cells. Gate donor-averaged clean recall against the same seed's frozen A0 best minus 0.005. Maximize the equally weighted mean of clean and three thinning retentions, each with five paired draws; ties favor clean recall. Never use test or spatial scores to select.",
+  "view_rule": "One untouched view and three independent A2 draws from original counts. Equal 1/4 supervision per view; mean consistency across all six unordered pairs. No detach.",
+  "baseline_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-clean-view-20261003",
+  "corruption_exponent": 3.0,
+  "figure_cells": 3000,
+  "figure_cpu_concurrency": 4,
+  "variants": [
+    {
+      "name": "A2_fourview",
+      "warmup": 0.1,
+      "curve": "linear",
+      "learning_rate": 0.00021,
+      "reuse": false
+    }
+  ],
+  "selection_models": [
+    "A2_fourview"
+  ],
+  "fixed_design": "Winning 316-gene A2 linear ramp, 10% corruption warmup, LR 0.00021, 60 epochs, seeds 11/22/33. Only view count changes. Same optimizer steps; higher forward-pass compute.",
+  "curves": {
+    "phase": "u = clip((epoch / epochs - warmup_fraction)/(1-warmup_fraction),0,1)",
+    "linear": "u (historical control)",
+    "quadratic": "u**2",
+    "exponential": "expm1(3*u)/expm1(3); convex, slow early and faster late",
+    "endpoint": "Same historical epoch/epochs convention: the final executed epoch is below the formal endpoint. Actual strength trajectories and integrated exposure are reported."
+  },
+  "figures": "Every seed and available clean-selected, robustness-selected, and final checkpoint: source truth/clean/corrupted and real spatial predictions; fixed atlas projection and an independent joint fit on identical saved display cohorts. PNG/PDF, measured markers, source error and displacement. Numerical endpoints always use original 10D coordinates, never UMAP. Marker-only update: bwr, including zeros, and all frozen source/spatial evaluation cells; keep sampled fitted coordinates and transform remaining cells into the same layouts.",
+  "corrupted_views": 3,
+  "previous_sweep": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-schedule-sweep-20261003",
+  "presentation_seed": 11
+}

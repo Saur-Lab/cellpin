@@ -1,0 +1,137 @@
+{
+  "study_id": "atlas-rank-inputs-20261004",
+  "view_mode": "clean_corrupted",
+  "original": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-shift-lung-cancer-20261002",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "caps": [],
+  "panels": [],
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "clean_tolerance": 0.005,
+  "ridge_alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "bootstrap_draws": 2000,
+  "gpu_concurrency": 2,
+  "selection_rule": "Preserve best and robust checkpoints. Additional target checkpoint maximizes min(clean/0.40, half-count/0.30) on the original 3000 source-validation cells, with the same A0 clean gate and five fixed corruption draws. Aggregate selection requires three seeds and all gates. Never select by test or spatial endpoints.",
+  "view_rule": "One clean and three independent raw-count corrupted views; equal supervision per view, all-six-pair consistency, consistency multiplier 0.3.",
+  "baseline_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-clean-view-20261003",
+  "corruption_exponent": 3.0,
+  "figure_cells": 3000,
+  "figure_cpu_concurrency": 4,
+  "variants": [
+    {
+      "name": "R_log1p_a2",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "input_encoding": "log1p",
+        "corruption_policy": "a2",
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "R_rank_a2",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "input_encoding": "rank",
+        "corruption_policy": "a2",
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "R_log1p_diverse_mix",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "input_encoding": "log1p",
+        "corruption_policy": "diverse_mix",
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "R_rank_diverse_mix",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "input_encoding": "rank",
+        "corruption_policy": "diverse_mix",
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    }
+  ],
+  "selection_models": [
+    "R_log1p_a2",
+    "R_rank_a2",
+    "R_log1p_diverse_mix",
+    "R_rank_diverse_mix"
+  ],
+  "fixed_design": "2 input encodings x 2 corruption policies x 3 seeds = 12 runs. 316 genes, unchanged 1024-wide/eight-block MLP and 60 epochs, full corruption from epoch one, 25% clean supervision, consistency 0.3; original splits and checkpoint policies. Two GPUs maximum, after current robustness GPU stages.",
+  "curves": {
+    "corruption": "Constant full policy strength from epoch 1",
+    "loss": "Original 10% warmup and linear loss ramp; consistency multiplier 0.3 in every arm",
+    "lr": "Five-epoch warmup and cosine decay"
+  },
+  "figures": "Target-selected checkpoint per run: fixed and joint UMAP, measured markers, tissue measured versus neighbor-derived held-out genes in bwr. All four checkpoint policies retain numerical endpoints and per-cell spatial predictions.",
+  "corrupted_views": 3,
+  "previous_sweep": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-schedule-sweep-20261003",
+  "presentation_seed": 11,
+  "comparison_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-four-view-no-warmup-20261004",
+  "comparison_models": [
+    "A2_fourview_constant"
+  ],
+  "fixed_loss_probes": true,
+  "whole_spatial_mapping": true,
+  "report_title": "Rank versus log-count atlas mapping",
+  "target_selection": true,
+  "targets": {
+    "clean_recall": 0.4,
+    "half_count_recall": 0.3
+  },
+  "spatial_rule": "Every checkpoint: frozen spatial validation/test mapping and held-out gene metrics. Every run: all 90000 prepared spatial cells exported at target-selected checkpoint (robust/best fallback explicitly logged); tissue expression panels and fixed/joint UMAP. bwr, measured zeros included, matched gene scales. No ground-truth spatial coordinates in the atlas are claimed.",
+  "targets_interpretation": "Aspirational; log mean, seed SD, all-seed attainment, donor intervals. Broad search on previously inspected splits is exploratory.",
+  "corruption_rule": "Each view starts from original integer counts. A2 uses independent batch/cell binomial thinning. Diverse mixture randomly draws depth thinning, per-gene capture, masking, or contamination for each view; parameters redraw each time. Encode ranks only after corruption.",
+  "stages": {
+    "balance": 2,
+    "diversity": 2
+  },
+  "job_prefix": "cp-rank",
+  "afterany_jobs": [
+    "11159"
+  ],
+  "stage_labels": {
+    "balance": "A2 thinning",
+    "diversity": "Diverse corruption"
+  },
+  "input_rule": "Raw counts -> independent corruption per view -> encoding -> per-gene standardization -> MLP. Rank encoding: zeros remain zero; nonzero ties receive their average ascending rank divided by the number of detected genes. Fit encoding-specific means/SDs only on clean source-training cells. Same encoding in all probes, validation, checkpoint reload, stress evaluation, figures, and spatial export. Fresh log-count controls use identical seeds, architecture, losses, and corruption policies. Ranks remove positive uniform scaling, not dropout or gene-specific biases."
+}

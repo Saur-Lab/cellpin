@@ -45,6 +45,7 @@ from cellpin.models.atlas_match import (
     AtlasMatchNet,
     EMACallback,
     LinearRampCallback,
+    atlas_input_views,
     dist_match_loss,
     knn_overlap,
     mmd_loss,
@@ -60,7 +61,7 @@ from cellpin.training import CellPinTrainer
 # Default hyper-parameters applied when match_emb() is called without an
 # explicit config for these keys. Any value already set via CellPin(config=...)
 # takes precedence — these only fill gaps.
-_MATCH_EMB_DEFAULTS: dict[str, float | int] = {
+_MATCH_EMB_DEFAULTS: dict[str, float | int | str] = {
     "atlas_hidden": 1024,
     "atlas_blocks": 8,
     "atlas_expansion": 2.0,
@@ -71,6 +72,7 @@ _MATCH_EMB_DEFAULTS: dict[str, float | int] = {
     "panel_mixup_alpha": 0.3,
     "atlas_distill_weight": 1.0,
     "atlas_consistency_weight": 1.0,
+    "atlas_view_mode": "clean_corrupted",
     "atlas_cos_weight": 0.1,
     "atlas_aug_warmup_frac": 0.10,
     "atlas_lr_warmup_epochs": 5,
@@ -308,6 +310,7 @@ class CellPin(pl.LightningModule):
         self._atlas_emb_std: torch.Tensor | None = None  # precomputed standardised targets
         self._type_centroids: torch.Tensor | None = None  # set by finetune_spatial()
         self._aug_strength: float = 1.0  # overridden per-epoch by LinearRampCallback
+        self.panel_noise = None  # optional spatial noise callable, set via set_panel_noise()
         self._centroid_weight_scale: float = 1.0  # overridden per-epoch by LinearRampCallback
         self.atlas_net: AtlasMatchNet | None = None  # built by match_emb()
         self._pretrain_completed: bool = False
@@ -451,6 +454,20 @@ class CellPin(pl.LightningModule):
         perm = torch.randperm(B, device=x_panel.device)
         return (1.0 - alpha) * x_panel + alpha * x_panel[perm]
 
+    def set_panel_noise(self, noise) -> None:
+        """Attach a spatial noise callable (e.g. :class:`~cellpin.models.spatial_noise.QuantileNoise`).
+
+        The callable maps clean scRNA panel counts to spatial-like counts. It is
+        applied to the panel input during training only, before the Poisson
+        and mixup augmentations, in both training stages. ``None`` disables it.
+        """
+        self.panel_noise = noise
+
+    def _spatial_noise_panel(self, x_panel: torch.Tensor) -> torch.Tensor:
+        if not self.training or self.panel_noise is None:
+            return x_panel
+        return self.panel_noise(x_panel)
+
     def _poisson_resample_panel(self, x_panel: torch.Tensor) -> torch.Tensor:
         """Simulate spatial capture efficiency via Poisson resampling.
 
@@ -570,6 +587,7 @@ class CellPin(pl.LightningModule):
         # Augment x_panel before it reaches l_encoder (same augmentations as
         # stage 2 — Poisson resampling for capture-efficiency robustness, then
         # mixup for contamination robustness).
+        x_panel = self._spatial_noise_panel(x_panel)
         x_panel = self._poisson_resample_panel(x_panel)
         x_panel = self._mixup_panel(x_panel)
 
@@ -666,6 +684,7 @@ class CellPin(pl.LightningModule):
 
         # Pass 2: panel encoder — single pass for ELBO + invariance
         # Poisson resampling first (domain-gap aug), then mixup (contamination aug)
+        x_panel = self._spatial_noise_panel(x_panel)
         x_panel = self._poisson_resample_panel(x_panel)
         x_panel = self._mixup_panel(x_panel)  # augment panel input only; x_full unchanged
         out_panel = self.vae.inference(
@@ -757,8 +776,9 @@ class CellPin(pl.LightningModule):
 
         Pure supervised representation regression — **no** reconstruction, KL,
         or library terms.  The trainable :class:`~cellpin.models.atlas_match.AtlasMatchNet`
-        encodes two independently augmented views of the panel; each is matched
-        to the standardised atlas target ``z*`` and to the other view.
+        encodes one clean panel view and one augmented view; each is matched
+        to the standardised atlas target ``z*`` and to the other view. Explicit
+        ``atlas_view_mode='two_corrupted'`` reproduces the legacy view design.
 
         Loss terms (weights are config keys with sensible defaults):
 
@@ -786,7 +806,7 @@ class CellPin(pl.LightningModule):
         # Precomputed standardised targets — avoids per-batch subtract/divide on GPU.
         z_star = self._atlas_emb_std[cell_idx].to(x_panel.device)
 
-        # Two independently augmented views → predicted (standardised) embeddings.
+        # Clean counts anchor placement; the second view learns robustness.
         # Augmentation order: global count reduction (Poisson) → per-cell
         # spatial variance (_spatial_resample_panel) → contamination (mixup).
         def _augment(x: torch.Tensor) -> torch.Tensor:
@@ -794,8 +814,11 @@ class CellPin(pl.LightningModule):
                 self._spatial_resample_panel(self._poisson_resample_panel(x))
             )
 
-        v1 = self.atlas_net(_augment(x_panel))
-        v2 = self.atlas_net(_augment(x_panel))
+        clean, corrupted = atlas_input_views(
+            x_panel, _augment, getattr(self, "atlas_view_mode", "clean_corrupted")
+        )
+        v1 = self.atlas_net(clean)
+        v2 = self.atlas_net(corrupted)
 
         distill_loss = 0.5 * (F.mse_loss(v1, z_star) + F.mse_loss(v2, z_star))
         consistency_loss = F.mse_loss(v1, v2)

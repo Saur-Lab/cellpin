@@ -1,0 +1,508 @@
+{
+  "study_id": "atlas-robustness-campaign-20261004",
+  "view_mode": "clean_corrupted",
+  "original": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-shift-lung-cancer-20261002",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "caps": [],
+  "panels": [],
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "clean_tolerance": 0.005,
+  "ridge_alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "bootstrap_draws": 2000,
+  "gpu_concurrency": 2,
+  "selection_rule": "Preserve best and robust checkpoints. Additional target checkpoint maximizes min(clean/0.40, half-count/0.30) on the original 3000 source-validation cells, with the same A0 clean gate and five fixed corruption draws. Aggregate selection requires three seeds and all gates. Never select by test or spatial endpoints.",
+  "view_rule": "One clean and three independent corrupted views; clean supervision weight varies as recorded and remainder is split equally among corrupted views. All-six-pair mean consistency stays symmetric.",
+  "baseline_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-clean-view-20261003",
+  "corruption_exponent": 3.0,
+  "figure_cells": 3000,
+  "figure_cpu_concurrency": 4,
+  "variants": [
+    {
+      "name": "B_c25_s0",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.0
+      }
+    },
+    {
+      "name": "B_c25_s10",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.1
+      }
+    },
+    {
+      "name": "B_c25_s30",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "B_c25_s100",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 1.0
+      }
+    },
+    {
+      "name": "B_c50_s0",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.0
+      }
+    },
+    {
+      "name": "B_c50_s10",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1
+      }
+    },
+    {
+      "name": "B_c50_s30",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "B_c50_s100",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 1.0
+      }
+    },
+    {
+      "name": "B_c75_s0",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.75,
+        "consistency_weight": 0.0
+      }
+    },
+    {
+      "name": "B_c75_s10",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.75,
+        "consistency_weight": 0.1
+      }
+    },
+    {
+      "name": "B_c75_s30",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.75,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "B_c75_s100",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.75,
+        "consistency_weight": 1.0
+      }
+    },
+    {
+      "name": "B_c50_cap30",
+      "stage": "balance",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 1.0,
+        "consistency_ramp_cap": 0.3
+      }
+    },
+    {
+      "name": "D_balanced_depth",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "balanced_depth"
+      }
+    },
+    {
+      "name": "D_gene_capture",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "gene_capture"
+      }
+    },
+    {
+      "name": "D_mild_mix",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "mild_mix"
+      }
+    },
+    {
+      "name": "D_diverse_mix",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "diverse_mix"
+      }
+    },
+    {
+      "name": "D_stratified",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "stratified"
+      }
+    },
+    {
+      "name": "D_calibrated_mild",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "calibrated_mild"
+      }
+    },
+    {
+      "name": "D_calibrated_full",
+      "stage": "diversity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "corruption_policy": "calibrated_full"
+      }
+    },
+    {
+      "name": "C_small512",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "hidden": 512,
+        "blocks": 4
+      }
+    },
+    {
+      "name": "C_small256",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "hidden": 256,
+        "blocks": 4
+      }
+    },
+    {
+      "name": "C_dropout20",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "dropout": 0.2,
+        "drop_path": 0.2
+      }
+    },
+    {
+      "name": "C_wd10",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "weight_decay": 0.001
+      }
+    },
+    {
+      "name": "C_lr100",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.0001,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1
+      }
+    },
+    {
+      "name": "C_epochs100",
+      "stage": "capacity",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "epochs": 100
+      }
+    },
+    {
+      "name": "N_c25_w3",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.03
+      }
+    },
+    {
+      "name": "N_c25_w10",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.1
+      }
+    },
+    {
+      "name": "N_c25_w30",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.3
+      }
+    },
+    {
+      "name": "N_c50_w3",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.03
+      }
+    },
+    {
+      "name": "N_c50_w10",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.1
+      }
+    },
+    {
+      "name": "N_c50_w30",
+      "stage": "neighborhood",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false,
+      "training_overrides": {
+        "clean_supervision_weight": 0.5,
+        "consistency_weight": 0.1,
+        "neighborhood_weight": 0.3
+      }
+    }
+  ],
+  "selection_models": [
+    "B_c25_s0",
+    "B_c25_s10",
+    "B_c25_s30",
+    "B_c25_s100",
+    "B_c50_s0",
+    "B_c50_s10",
+    "B_c50_s30",
+    "B_c50_s100",
+    "B_c75_s0",
+    "B_c75_s10",
+    "B_c75_s30",
+    "B_c75_s100",
+    "B_c50_cap30",
+    "D_balanced_depth",
+    "D_gene_capture",
+    "D_mild_mix",
+    "D_diverse_mix",
+    "D_stratified",
+    "D_calibrated_mild",
+    "D_calibrated_full",
+    "C_small512",
+    "C_small256",
+    "C_dropout20",
+    "C_wd10",
+    "C_lr100",
+    "C_epochs100",
+    "N_c25_w3",
+    "N_c25_w10",
+    "N_c25_w30",
+    "N_c50_w3",
+    "N_c50_w10",
+    "N_c50_w30"
+  ],
+  "fixed_design": "316 input genes, frozen 10D atlas, one clean plus three independently corrupted views, full corruption from epoch 1, three seeds, donor/tile splits unchanged. No transformer. Primary application is spatial mapping.",
+  "curves": {
+    "corruption": "Constant full policy strength from epoch 1",
+    "loss": "Original 10% warmup and linear loss ramp, except explicitly capped consistency arm",
+    "lr": "Five-epoch warmup and cosine decay"
+  },
+  "figures": "Target-selected checkpoint per run: fixed and joint UMAP, measured markers, tissue measured versus neighbor-derived held-out genes in bwr. All four checkpoint policies retain numerical endpoints and per-cell spatial predictions.",
+  "corrupted_views": 3,
+  "previous_sweep": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-schedule-sweep-20261003",
+  "presentation_seed": 11,
+  "comparison_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-four-view-no-warmup-20261004",
+  "comparison_models": [
+    "A2_fourview"
+  ],
+  "fixed_loss_probes": true,
+  "whole_spatial_mapping": true,
+  "report_title": "Spatial mapping robustness campaign",
+  "target_selection": true,
+  "targets": {
+    "clean_recall": 0.4,
+    "half_count_recall": 0.3
+  },
+  "spatial_rule": "Every checkpoint: frozen spatial validation/test mapping and held-out gene metrics. Every run: all 90000 prepared spatial cells exported at target-selected checkpoint (robust/best fallback explicitly logged); tissue expression panels and fixed/joint UMAP. bwr, measured zeros included, matched gene scales. No ground-truth spatial coordinates in the atlas are claimed.",
+  "targets_interpretation": "Aspirational; log mean, seed SD, all-seed attainment, donor intervals. Broad search on previously inspected splits is exploratory.",
+  "corruption_rule": "All views resample each batch. The baseline already redraws A2; diversity changes the corruption distribution, not just its random seed. Calibrated A5 uses only the previously frozen training calibration.",
+  "stages": {
+    "balance": 13,
+    "diversity": 7,
+    "capacity": 6,
+    "neighborhood": 6
+  }
+}

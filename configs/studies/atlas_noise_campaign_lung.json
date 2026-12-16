@@ -1,0 +1,474 @@
+{
+  "study_id": "atlas-noise-campaign-20261006",
+  "report_title": "Spatial noise campaign",
+  "original": "/data/philipp/match_emb/atlas-shift-lung-cancer-20261002",
+  "baseline_root": "/data/philipp/match_emb/atlas-clean-view-20261003",
+  "seeds": [
+    11
+  ],
+  "learning_rate": 0.00021,
+  "corrupted_views": 3,
+  "fixed_loss_probes": true,
+  "backbone": {
+    "hidden": 512,
+    "blocks": 4,
+    "clean_supervision_weight": 0.5,
+    "consistency_weight": 0.1
+  },
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "clean_tolerance": 0.005,
+  "target_selection": true,
+  "targets": {
+    "clean_recall": 0.4,
+    "half_count_recall": 0.3
+  },
+  "caps": [],
+  "selection_models": [
+    "K_clean",
+    "K_a2",
+    "K_a5",
+    "M_depth",
+    "M_gene",
+    "M_gene_type",
+    "M_od",
+    "M_zi",
+    "M_ambient",
+    "M_spill",
+    "M_full",
+    "M_full_tuned",
+    "Q_global",
+    "Q_type",
+    "Q_type_epi",
+    "Q_type_spill",
+    "Q_type_jitter",
+    "Q_type_epi_spill",
+    "Q_type_mask",
+    "T_type",
+    "T_global",
+    "T_type_nocf",
+    "X_q_a2",
+    "X_qepi_a2",
+    "X_q_m",
+    "X_all",
+    "X_all_a2",
+    "E_c25",
+    "E_e100",
+    "E_v5"
+  ],
+  "figure_cells": 3000,
+  "presentation_seed": 11,
+  "noise_seed": 20261006,
+  "min_type_cells": 100,
+  "gene_factor_bounds": [
+    0.1,
+    10
+  ],
+  "bank_cells": 512,
+  "absent_fraction": 0.05,
+  "quantile_cells": 1000,
+  "ot_cells": 1500,
+  "ot_epsilon": 0.05,
+  "auc_cells_per_type": 300,
+  "tuning_grid": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "domain_seed": 20261007,
+  "domain_cells_per_type": 500,
+  "domain_min_cells": 50,
+  "domain_k": 15,
+  "gpu_concurrency": 2,
+  "primary_endpoint": "Embedding domain AUC on spatial validation tiles at the spatial checkpoint (per-type LOO kNN two-sample AUC, mapped spatial vs true atlas coordinates, mapper-free provisional types); source clean gate required. Test tiles reported only.",
+  "data_rule": "Noise parameters fitted on spatial training tiles only; mapper never receives spatial inputs; validation tiles used for realism diagnostic and checkpoint/config selection; test tiles for final report.",
+  "variants": [
+    {
+      "name": "K_clean",
+      "family": "control",
+      "noise_policy": {
+        "family": "none"
+      },
+      "question": "How much does any corruption matter for spatial mapping?"
+    },
+    {
+      "name": "K_a2",
+      "family": "control",
+      "noise_policy": {
+        "family": "a2"
+      },
+      "question": "Current generic thinning baseline (C_small512 re-run with spatial checkpoint)."
+    },
+    {
+      "name": "K_a5",
+      "family": "control",
+      "noise_policy": {
+        "family": "a5"
+      },
+      "question": "Previous moment-calibrated simulator."
+    },
+    {
+      "name": "M_depth",
+      "family": "m",
+      "noise_policy": {
+        "family": "m"
+      },
+      "question": "Spatial type-specific depth distribution alone."
+    },
+    {
+      "name": "M_gene",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "global"
+      },
+      "question": "+ global gene capture factors."
+    },
+    {
+      "name": "M_gene_type",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type"
+      },
+      "question": "+ type-specific gene capture."
+    },
+    {
+      "name": "M_od",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "od": 1
+      },
+      "question": "+ fitted gamma overdispersion."
+    },
+    {
+      "name": "M_zi",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "zi": 1
+      },
+      "question": "+ fitted extra dropout."
+    },
+    {
+      "name": "M_ambient",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "ambient": 1
+      },
+      "question": "+ ambient background."
+    },
+    {
+      "name": "M_spill",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "spill": 1
+      },
+      "question": "+ neighbor spillover from observed tissue adjacency."
+    },
+    {
+      "name": "M_full",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "od": 1,
+        "zi": 1,
+        "ambient": 1,
+        "spill": 1,
+        "merge": 1
+      },
+      "question": "All mechanistic components at fitted strength."
+    },
+    {
+      "name": "M_full_tuned",
+      "family": "m",
+      "noise_policy": {
+        "family": "m",
+        "gene": "type",
+        "zi": 1,
+        "merge": 1,
+        "tuned": true
+      },
+      "question": "All components with scales tuned to minimize train-tile realism AUC."
+    },
+    {
+      "name": "Q_global",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "global"
+      },
+      "question": "Per-gene 1D OT, type-balanced global maps."
+    },
+    {
+      "name": "Q_type",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type"
+      },
+      "question": "Per-gene 1D OT within provisional type (epithelial uses global)."
+    },
+    {
+      "name": "Q_type_epi",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type_epi"
+      },
+      "question": "Per-type 1D OT including tumor epithelial maps."
+    },
+    {
+      "name": "Q_type_spill",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type",
+        "spill": 1
+      },
+      "question": "1D OT plus spatially structured spillover."
+    },
+    {
+      "name": "Q_type_jitter",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type",
+        "jitter": [
+          0.3,
+          1.0
+        ]
+      },
+      "question": "Partial transport: random interpolation between scRNA and spatial marginals."
+    },
+    {
+      "name": "Q_type_epi_spill",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type_epi",
+        "spill": 1
+      },
+      "question": "Epithelial-inclusive 1D OT plus spillover."
+    },
+    {
+      "name": "Q_type_mask",
+      "family": "q",
+      "noise_policy": {
+        "family": "q",
+        "maps": "type",
+        "mask": 0.1
+      },
+      "question": "1D OT plus random 10% gene loss."
+    },
+    {
+      "name": "T_type",
+      "family": "t",
+      "noise_policy": {
+        "family": "t",
+        "maps": "type"
+      },
+      "question": "Entropic OT coupling, cross-fitted affine maps per type."
+    },
+    {
+      "name": "T_global",
+      "family": "t",
+      "noise_policy": {
+        "family": "t",
+        "maps": "global"
+      },
+      "question": "Pooled coupling maps."
+    },
+    {
+      "name": "T_type_nocf",
+      "family": "t",
+      "noise_policy": {
+        "family": "t",
+        "maps": "type_nocf"
+      },
+      "question": "Coupling without gene cross-fitting (circularity check)."
+    },
+    {
+      "name": "X_q_a2",
+      "family": "mix",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "1D OT views alternating with generic thinning."
+    },
+    {
+      "name": "X_qepi_a2",
+      "family": "mix",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type_epi"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "Epithelial-inclusive OT alternating with thinning."
+    },
+    {
+      "name": "X_q_m",
+      "family": "mix",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type"
+          },
+          {
+            "family": "m",
+            "gene": "type",
+            "zi": 1,
+            "merge": 1,
+            "tuned": true
+          }
+        ]
+      },
+      "question": "1D OT alternating with tuned mechanistic noise."
+    },
+    {
+      "name": "X_all",
+      "family": "mix",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type"
+          },
+          {
+            "family": "m",
+            "gene": "type",
+            "zi": 1,
+            "merge": 1,
+            "tuned": true
+          },
+          {
+            "family": "t",
+            "maps": "type"
+          }
+        ]
+      },
+      "question": "All three spatial-calibrated families."
+    },
+    {
+      "name": "X_all_a2",
+      "family": "mix",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type"
+          },
+          {
+            "family": "m",
+            "gene": "type",
+            "zi": 1,
+            "merge": 1,
+            "tuned": true
+          },
+          {
+            "family": "t",
+            "maps": "type"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "All families plus generic thinning."
+    },
+    {
+      "name": "E_c25",
+      "family": "emphasis",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type_epi"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "Less clean supervision, stronger consistency.",
+      "training_overrides": {
+        "clean_supervision_weight": 0.25,
+        "consistency_weight": 0.3
+      }
+    },
+    {
+      "name": "E_e100",
+      "family": "emphasis",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type_epi"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "Longer training (100 epochs).",
+      "training_overrides": {
+        "epochs": 100
+      }
+    },
+    {
+      "name": "E_v5",
+      "family": "emphasis",
+      "noise_policy": {
+        "family": "mix",
+        "members": [
+          {
+            "family": "q",
+            "maps": "type_epi"
+          },
+          {
+            "family": "a2"
+          }
+        ]
+      },
+      "question": "Five corrupted views per cell.",
+      "training_overrides": {
+        "corrupted_views": 5
+      }
+    }
+  ]
+}

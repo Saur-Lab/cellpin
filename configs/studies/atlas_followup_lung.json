@@ -1,0 +1,18 @@
+{
+  "study_id": "atlas-followup-20261003",
+  "view_mode": "two_corrupted",
+  "original": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-shift-lung-cancer-20261002",
+  "seeds": [11, 22, 33],
+  "caps": [0.25, 0.5],
+  "panels": [100, 200, 351],
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [0.75, 0.5, 0.25],
+  "clean_tolerance": 0.005,
+  "ridge_alphas": [0.1, 1.0, 10.0, 100.0, 1000.0],
+  "bootstrap_draws": 2000,
+  "gpu_concurrency": 2,
+  "selection_rule": "Use the original 3000 source-validation cells. Gate donor-averaged clean recall against the same seed's frozen A0 best minus 0.005. Maximize the equally weighted mean of clean and three thinning retentions, each with five paired draws; ties favor clean recall. Never use test or spatial scores to select.",
+  "panels_rule": "After validation-only policy selection, train nested 100/200 panels ranked by source-training log-count variance and a 351-shared-gene confirmation. Reuse the selected 316 models. No 35-heldout-gene metric for 351.",
+  "conditional_later_work": "Gene masking training, mixture training, neighborhood loss, and an independent external cohort are contingent future experiments, not silently added to this sweep."
+}

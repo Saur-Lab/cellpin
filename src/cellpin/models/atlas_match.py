@@ -26,6 +26,20 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
+def atlas_input_views(x: torch.Tensor, augment, mode: str = "clean_corrupted") -> tuple[torch.Tensor, torch.Tensor]:
+    """Construct a clean anchor and corrupted view, or explicit legacy views.
+
+    Clone augmentation inputs so even an in-place count transform cannot
+    modify the clean anchor. Both branches remain connected to the network;
+    clean refers to counts, not disabling training-time dropout.
+    """
+    if mode == "clean_corrupted":
+        return x, augment(x.clone())
+    if mode == "two_corrupted":
+        return augment(x.clone()), augment(x.clone())
+    raise ValueError(f"Unknown atlas view mode: {mode}")
+
+
 # ---------------------------------------------------------------------------
 # Evaluation metrics
 # ---------------------------------------------------------------------------

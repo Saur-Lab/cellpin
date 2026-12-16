@@ -1,0 +1,64 @@
+{
+  "study_id": "atlas-four-view-no-warmup-20261004",
+  "view_mode": "clean_corrupted",
+  "original": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-shift-lung-cancer-20261002",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "caps": [],
+  "panels": [],
+  "draws": 5,
+  "corruption_seed": 20261003,
+  "selection_retentions": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "clean_tolerance": 0.005,
+  "ridge_alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "bootstrap_draws": 2000,
+  "gpu_concurrency": 2,
+  "selection_rule": "Use the original 3000 source-validation cells. Gate donor-averaged clean recall against the same seed's frozen A0 best minus 0.005. Maximize the equally weighted mean of clean and three thinning retentions, each with five paired draws; ties favor clean recall. Never use test or spatial scores to select.",
+  "view_rule": "One untouched view and three independent A2 draws from original counts. Equal 1/4 supervision per view; mean consistency across all six unordered pairs. No detach.",
+  "baseline_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-clean-view-20261003",
+  "corruption_exponent": 3.0,
+  "figure_cells": 3000,
+  "figure_cpu_concurrency": 4,
+  "variants": [
+    {
+      "name": "A2_fourview_constant",
+      "warmup": 0.0,
+      "curve": "constant",
+      "learning_rate": 0.00021,
+      "reuse": false
+    }
+  ],
+  "selection_models": [
+    "A2_fourview_constant"
+  ],
+  "fixed_design": "One clean plus three independently corrupted views; full-strength A2 corruption from epoch 1, with no corruption warmup or ramp. Three seeds, 316 genes, 60 epochs, peak LR 0.00021. LR warmup and consistency/cosine ramps unchanged. Compare against the completed four-view linear ramp and both two-view controls.",
+  "curves": {
+    "constant": "strength=1 at every epoch; expected A2 retention 0.8*0.575=0.46; independent draws per corrupted view",
+    "loss_weights": "Original 10% warmup followed by linear ramp",
+    "learning_rate": "Original five-epoch warmup and cosine decay"
+  },
+  "figures": "Every seed and available clean-selected, robustness-selected, and final checkpoint: source truth/clean/corrupted and real spatial predictions; fixed atlas projection and an independent joint fit on identical saved display cohorts. PNG/PDF, measured markers, source error and displacement. Numerical endpoints always use original 10D coordinates, never UMAP. Marker-only update: bwr, including zeros, and all frozen source/spatial evaluation cells; keep sampled fitted coordinates and transform remaining cells into the same layouts.",
+  "corrupted_views": 3,
+  "previous_sweep": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-schedule-sweep-20261003",
+  "presentation_seed": 11,
+  "comparison_root": "/home/philipp.putze/github_repos/cellpin_atlas_emb/cellpin/results/atlas-four-view-20261004",
+  "comparison_models": [
+    "A2_fourview"
+  ],
+  "fixed_loss_probes": true,
+  "whole_spatial_mapping": true,
+  "report_title": "Four views without a corruption ramp"
+}
