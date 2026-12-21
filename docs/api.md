@@ -62,6 +62,7 @@
     CellPin.pretrain_model
     CellPin.train_model
     CellPin.impute
+    CellPin.batch_correct
     CellPin.get_cell_embedding
 ```
 

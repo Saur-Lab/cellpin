@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning][].
 
 ## [Unreleased]
 
+- New `CellPin.batch_correct`: adds a batch-corrected embedding (`obsm['X_cellpin_bc']`) for spatial
+  cells, without labels and without changing the model. scVI-style: the pretrained panel-encoder body
+  stays frozen, copies of its mean/variance heads are fine-tuned with a new decoder that reconstructs
+  the panel counts from the latent and the batch. Defaults: 12 epochs (2 decoder-only), KL weight 2,
+  at most 4,000 training cells per batch.
+
 ## [0.4.0] - 2026-12-04
 
 All new options are off by default; existing behaviour is unchanged.
