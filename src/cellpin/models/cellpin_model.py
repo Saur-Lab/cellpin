@@ -1393,7 +1393,7 @@ class CellPin(pl.LightningModule):
         n_epochs: int = 12,
         n_warmup_epochs: int = 2,
         kl_weight: float = 2.0,
-        max_cells_per_batch: int | None = 4000,
+        max_train_cells: int | None = 250_000,
         batch_size: int = 512,
         lr_heads: float = 1e-4,
         lr_decoder: float = 1e-3,
@@ -1421,8 +1421,10 @@ class CellPin(pl.LightningModule):
             n_warmup_epochs: Initial epochs that train only the new decoder.
             kl_weight: Weight of the KL term. Higher removes more batch signal but also
                 compresses the latent further (fewer dimensions stay in use).
-            max_cells_per_batch: Train on at most this many randomly chosen cells per
-                batch (balanced across batches); ``None`` trains on all cells. The
+            max_train_cells: Train on at most this many randomly chosen cells, split
+                evenly across batches (each batch contributes up to
+                ``max_train_cells / n_batches`` cells). This keeps the amount of training
+                roughly constant across datasets. ``None`` trains on all cells. The
                 embedding is always computed for every cell.
             batch_size: Training minibatch size.
             lr_heads: Learning rate for the encoder heads.
@@ -1477,7 +1479,7 @@ class CellPin(pl.LightningModule):
             n_epochs=n_epochs,
             n_warmup_epochs=n_warmup_epochs,
             kl_weight=kl_weight,
-            max_cells_per_batch=max_cells_per_batch,
+            max_train_cells=max_train_cells,
             batch_size=batch_size,
             lr_heads=lr_heads,
             lr_decoder=lr_decoder,
@@ -1491,7 +1493,7 @@ class CellPin(pl.LightningModule):
                 "n_epochs": n_epochs,
                 "n_warmup_epochs": n_warmup_epochs,
                 "kl_weight": kl_weight,
-                "max_cells_per_batch": -1 if max_cells_per_batch is None else max_cells_per_batch,
+                "max_train_cells": -1 if max_train_cells is None else max_train_cells,
                 "random_state": random_state,
             },
             "history": {k: np.array([h[k] for h in history]) for k in history[0]},

@@ -88,7 +88,7 @@ def fit_batch_correction(
     n_epochs: int = 12,
     n_warmup_epochs: int = 2,
     kl_weight: float = 2.0,
-    max_cells_per_batch: int | None = 4000,
+    max_train_cells: int | None = 250_000,
     batch_size: int = 512,
     lr_heads: float = 1e-4,
     lr_decoder: float = 1e-3,
@@ -107,12 +107,14 @@ def fit_batch_correction(
     torch.manual_seed(random_state)
     n_batch = int(batch_codes.max()) + 1
 
-    # balanced training subsample: at most max_cells_per_batch cells per batch
+    # balanced training subsample: the budget is split evenly, so every batch contributes at
+    # most max_train_cells / n_batch cells (smaller batches contribute all of theirs)
+    per_batch = None if max_train_cells is None else int(np.ceil(max_train_cells / n_batch))
     train_idx = []
     for b in range(n_batch):
         idx = np.flatnonzero(batch_codes == b)
-        if max_cells_per_batch is not None and len(idx) > max_cells_per_batch:
-            idx = rng.choice(idx, size=max_cells_per_batch, replace=False)
+        if per_batch is not None and len(idx) > per_batch:
+            idx = rng.choice(idx, size=per_batch, replace=False)
         train_idx.append(idx)
     train_idx = np.sort(np.concatenate(train_idx))
 

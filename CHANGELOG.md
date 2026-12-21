@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning][].
   cells, without labels and without changing the model. scVI-style: the pretrained panel-encoder body
   stays frozen, copies of its mean/variance heads are fine-tuned with a new decoder that reconstructs
   the panel counts from the latent and the batch. Defaults: 12 epochs (2 decoder-only), KL weight 2,
-  at most 4,000 training cells per batch.
+  at most 250,000 training cells split
+  evenly across batches.
 
 ## [0.4.0] - 2026-12-04
 
