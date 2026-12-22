@@ -302,6 +302,7 @@ unsatisfying, try tuning. Change one thing at a time and compare against the def
 | Over-smoothed reconstructions, same-type cells look identical | KL floor: `config={"kl_free_bits": 2.0}` **plus** `fit(..., checkpoint_monitor="val_reconst_loss")`, see below |
 | Unstable training, or a reference with more than 30k cells | `batch_size=512` (very large atlases: `1024`) |
 | Batch structure visible in the embedding | make sure `batch_key` is set and points to the right column |
+| Spatial slides separate in the embedding | compare with `model.batch_correct(loader, adata, batch_key=SLIDE_KEY)` (SKILL.md, Step 5). Does not affect reconstruction |
 | Loss diverges | lower `lr` (e.g. `1e-4`), see "Checkpoints" above |
 | Still unsatisfying | learning rate (`lr`), `pretrain_epochs`/`train_epochs`, loss weights (`lambda_recon`, `kl_weight`, `lambda_snn`, `lambda_distill`, ...), `distillation_mode`. All are listed in the [API reference](https://cellpin.readthedocs.io/en/latest/api.html) and `configs/cellpin_config.yaml` |
 

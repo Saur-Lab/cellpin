@@ -36,6 +36,18 @@ We strongly recommend setting `return_int=True` when retrieving reconstructed ex
 
 If your reference contains strong batch effects, make use of the `batch_key` parameter during setup. Passing a batch annotation allows cellpin to account for technical variation during training and typically leads to cleaner cell-type assignments and more accurate expression reconstruction.
 
+## Working with many slides
+
+If you combine several spatial samples and the **embedding** is what you are after (clustering, neighbour graphs, UMAPs), compare it with and without batch correction. [`model.batch_correct()`](api.md) adds a corrected embedding, `obsm["X_cellpin_bc"]`, next to the original `obsm["X_cellpin"]`:
+
+```python
+model.batch_correct(dataloader, sp_adata, batch_key="sample")  # obs column with the slide or sample
+```
+
+Keep the corrected version only if slides separate for technical reasons in `X_cellpin` and known cell types stay distinct after correction. Batch correction can also hide subtle biological differences. See the [batch correction tutorial](notebooks/batch_correction.ipynb).
+
+This does not matter for reconstruction: `batch_correct` leaves the model unchanged, so imputed and denoised expression stay the same.
+
 ## Inspect label transfer results
 
 Label transfer results are only as good as the reference and the biological similarity between reference and query. As with any label-transfer method, accuracy can vary by dataset, tissue, and cell-type composition. We recommend always inspecting the assigned labels (e.g. against known marker genes or spatial context) before using them in downstream analyses.
