@@ -87,4 +87,5 @@ notebooks/cellpin_tutorial
 notebooks/label_transfer
 notebooks/xenium_denoising
 notebooks/atera_whole_transcriptome
+notebooks/batch_correction
 ```
