@@ -27,6 +27,7 @@ Ask for everything below in **one message**. Infer what you can by inspecting th
 3. **Reference data**: path, tissue, species. It must match the tissue and species of the spatial data.
 4. **Raw counts location** for both objects (`.X`, `.raw.X`, or a layer such as `"counts"`).
 5. **Batch column** in the reference (study, donor or sample). This is strongly recommended for atlases.
+   Also ask whether the spatial data has **several slides or samples**, and which `obs` column holds them.
 6. **Label column** in the reference (only for label transfer). Prefer a coarse level first.
 7. **Output format**: Jupyter notebook or Python script.
 8. **Hardware**: is a GPU available? CPU works but is slow.
@@ -115,6 +116,20 @@ adata = model.impute(
   `mc_samples=1, mask_fraction=0.0`.
 - `obs_adata` must be the exact object that `sp_dataset` was built from, so that cells stay in the same order.
 
+**Many slides and the embedding is the goal?** Suggest comparing the embedding with and without batch correction
+(needs cellpin >= 0.5.0):
+
+```python
+model.batch_correct(loader, adata, batch_key=SLIDE_KEY)  # adds obsm["X_cellpin_bc"], keeps obsm["X_cellpin"]
+```
+
+- `SLIDE_KEY` is the slide or sample column of the **spatial** data, not the reference `batch_key` from Step 4.
+- Plot UMAPs of both embeddings, colored by slide and by cell type or markers, and let the user choose. Correction can
+  hide subtle biological differences, so do not switch to `X_cellpin_bc` silently.
+- **Skip this if the goal is only imputation or denoising.** `batch_correct` does not change the model or the
+  reconstructed expression.
+- Keep using `X_cellpin` for label transfer.
+
 ### Step 6: Label transfer (only if requested)
 
 ```python
@@ -172,4 +187,5 @@ Tutorials (for more depth):
 [label transfer](https://cellpin.readthedocs.io/en/latest/notebooks/label_transfer.html) ·
 [Xenium denoising](https://cellpin.readthedocs.io/en/latest/notebooks/xenium_denoising.html) ·
 [Atera whole transcriptome](https://cellpin.readthedocs.io/en/latest/notebooks/atera_whole_transcriptome.html) ·
+[batch correction](https://cellpin.readthedocs.io/en/latest/notebooks/batch_correction.html) ·
 [best practices](https://cellpin.readthedocs.io/en/latest/best_practices.html)

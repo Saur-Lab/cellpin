@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning][].
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+Existing behaviour is unchanged.
+
+- New `CellPin.batch_correct`: adds a batch-corrected embedding (`obsm['X_cellpin_bc']`) for spatial
+  cells, without labels and without changing the model. scVI-style: the pretrained panel-encoder body
+  stays frozen, copies of its mean/variance heads are fine-tuned with a new decoder that reconstructs
+  the panel counts from the latent and the batch. Defaults: 12 epochs (2 decoder-only), KL weight 2,
+  at most 250,000 training cells per epoch, split evenly across batches, with new cells every epoch
+  (`max_train_cells=None` uses all cells in every epoch).
+- New batch correction tutorial (Xenium v1 vs Xenium Prime 5K), and notes on when to use batch
+  correction in the best practices and the agent skill.
+
 ## [0.4.0] - 2026-12-04
 
 All new options are off by default; existing behaviour is unchanged.

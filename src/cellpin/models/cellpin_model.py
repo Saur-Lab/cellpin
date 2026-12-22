@@ -1383,3 +1383,121 @@ class CellPin(pl.LightningModule):
             sdata.tables[table_key] = adata_out
             return sdata
         return adata_out
+
+    def batch_correct(
+        self,
+        dataloader: torch.utils.data.DataLoader,
+        obs_adata: ad.AnnData,
+        batch_key: str,
+        key_added: str = "X_cellpin_bc",
+        n_epochs: int = 12,
+        n_warmup_epochs: int = 2,
+        kl_weight: float = 2.0,
+        max_train_cells: int | None = 250_000,
+        batch_size: int = 512,
+        lr_heads: float = 1e-4,
+        lr_decoder: float = 1e-3,
+        random_state: int = 0,
+        table_key: str = "table",
+    ):
+        """Add a batch-corrected cellpin embedding, without changing the model.
+
+        scVI-style fine-tuning on the spatial cells: the pretrained panel-encoder body
+        stays frozen, copies of its mean/variance heads are trained with a new decoder
+        that reconstructs the panel counts from ``(z, batch)``. The decoder knows the
+        batch and the KL term charges for every nat kept in ``z``, so batch information
+        is dropped from the latent. No cell-type labels are used. ``X_cellpin`` and the
+        model itself (``impute``, ``denoise``) are unaffected.
+
+        Args:
+            dataloader: DataLoader over the spatial dataset (e.g. from
+                :func:`~cellpin.pp.setup_data`). Its dataset is used; cells must be in the
+                same order as ``obs_adata``.
+            obs_adata: AnnData (or :class:`spatialdata.SpatialData`) for the same cells,
+                with ``batch_key`` in ``.obs``. Modified in place.
+            batch_key: ``obs`` column with the batch to correct for (e.g. sample or panel).
+            key_added: ``obsm`` key for the corrected embedding.
+            n_epochs: Total training epochs, including the warm-up.
+            n_warmup_epochs: Initial epochs that train only the new decoder.
+            kl_weight: Weight of the KL term. Higher removes more batch signal but also
+                compresses the latent further (fewer dimensions stay in use).
+            max_train_cells: Train on at most this many cells per epoch, split evenly
+                across batches (each batch contributes up to
+                ``max_train_cells / n_batches`` cells). Every epoch uses new cells until
+                all have been seen. This keeps the amount of training, and with it the
+                strength of the correction, roughly constant across datasets. ``None``
+                trains on all cells in every epoch, which takes longer and corrects more
+                strongly on large datasets. The embedding is always computed for every cell.
+            batch_size: Training minibatch size.
+            lr_heads: Learning rate for the encoder heads.
+            lr_decoder: Learning rate for the new decoder.
+            random_state: Seed for subsampling, initialisation and shuffling.
+            table_key: Table name when ``obs_adata`` is SpatialData.
+
+        Returns:
+        -------
+            ``obs_adata`` (or the SpatialData) with ``obsm[key_added]`` set, and
+            ``uns[key_added]`` holding the settings and per-epoch training history.
+
+        Raises:
+        ------
+            ValueError: If ``batch_key`` is missing, has fewer than two batches or missing
+                values, ``obs_adata`` and the dataset differ in cell count, or
+                ``n_warmup_epochs`` is not below ``n_epochs``.
+        """
+        from cellpin.models._batch_correct import fit_batch_correction
+
+        if not 0 <= n_warmup_epochs < n_epochs:
+            raise ValueError(f"Need 0 <= n_warmup_epochs < n_epochs, got {n_warmup_epochs} and {n_epochs}.")
+        adata, sdata = _resolve_sdata(obs_adata, table_key)
+        dataset = dataloader.dataset
+        if batch_key not in adata.obs.columns:
+            raise ValueError(f"batch_key='{batch_key}' not found in obs_adata.obs.")
+        if adata.n_obs != len(dataset):
+            raise ValueError(f"obs_adata has {adata.n_obs} cells; the dataset has {len(dataset)}.")
+        batches = adata.obs[batch_key]
+        if batches.isna().any():
+            raise ValueError(f"obs_adata.obs['{batch_key}'] has missing values.")
+        batch_cat = batches.astype("category")
+        if len(batch_cat.cat.categories) < 2:
+            raise ValueError(f"batch_key='{batch_key}' has fewer than two batches; nothing to correct.")
+
+        panel_perm = self._get_panel_permutation(dataset)
+
+        def panel_from_item(item):
+            x = self._panel_from_batch(item)
+            return x if panel_perm is None else x[panel_perm]
+
+        if torch.cuda.is_available() and self.device.type == "cpu":
+            self.cuda()
+        self.eval()
+        embedding, history = fit_batch_correction(
+            self.vae.z_encoder_panel,
+            dataset,
+            batch_cat.cat.codes.to_numpy(),
+            panel_from_item,
+            log_variational=self.vae.log_variational,
+            device=self.device,
+            n_epochs=n_epochs,
+            n_warmup_epochs=n_warmup_epochs,
+            kl_weight=kl_weight,
+            max_train_cells=max_train_cells,
+            batch_size=batch_size,
+            lr_heads=lr_heads,
+            lr_decoder=lr_decoder,
+            random_state=random_state,
+        )
+
+        adata.obsm[key_added] = embedding.astype(np.float32)
+        adata.uns[key_added] = {
+            "params": {
+                "batch_key": batch_key,
+                "n_epochs": n_epochs,
+                "n_warmup_epochs": n_warmup_epochs,
+                "kl_weight": kl_weight,
+                "max_train_cells": -1 if max_train_cells is None else max_train_cells,
+                "random_state": random_state,
+            },
+            "history": {k: np.array([h[k] for h in history]) for k in history[0]},
+        }
+        return sdata if sdata is not None else adata

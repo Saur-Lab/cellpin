@@ -424,3 +424,91 @@ def test_freeze_library_stage2(small_datasets, tmp_path):
     before = _params(model.vae.l_encoder)
     model.train_model(sc_ds, freeze_pretrained=True, max_epochs=1, output_dir=str(tmp_path / "train"), **kw)
     assert not _changed(before, model.vae.l_encoder)
+
+
+BC_KWARGS = {"n_epochs": 3, "n_warmup_epochs": 1, "batch_size": 4}
+
+
+def _st_with_batches(st_ds):
+    obs_adata = st_ds.adata.copy()
+    obs_adata.obs["sample"] = ["a", "b"] * (obs_adata.n_obs // 2)
+    return obs_adata
+
+
+def test_batch_correct_adds_embedding_and_leaves_model_unchanged(small_datasets):
+    sc_ds, st_ds = small_datasets
+    model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)
+    loader = DataLoader(st_ds, batch_size=4, shuffle=False)
+    before_emb = model.get_cell_embedding(loader)
+    before_state = {k: v.clone() for k, v in model.state_dict().items()}
+
+    obs_adata = _st_with_batches(st_ds)
+    out = model.batch_correct(loader, obs_adata, batch_key="sample", **BC_KWARGS)
+
+    assert out is obs_adata
+    assert out.obsm["X_cellpin_bc"].shape == (len(st_ds), MINIMAL_CONFIG["n_latent"])
+    assert np.isfinite(out.obsm["X_cellpin_bc"]).all()
+    assert len(out.uns["X_cellpin_bc"]["history"]["loss"]) == BC_KWARGS["n_epochs"]
+    assert out.uns["X_cellpin_bc"]["params"]["batch_key"] == "sample"
+    for k, v in model.state_dict().items():
+        torch.testing.assert_close(v, before_state[k], msg=f"model parameter {k} changed")
+    np.testing.assert_allclose(model.get_cell_embedding(loader), before_emb, rtol=1e-6, atol=1e-6)
+
+
+def test_batch_correct_reproducible_and_panel_order_safe(small_datasets):
+    sc_ds, st_ds = small_datasets
+    model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)
+
+    a = model.batch_correct(
+        DataLoader(st_ds, batch_size=4), _st_with_batches(st_ds), "sample", key_added="bc", **BC_KWARGS
+    )
+    reversed_ds = stAnnDataset(
+        st_ds.adata[:, ::-1].copy(), panel_genes=list(reversed(st_ds.panel_genes)), layer="counts"
+    )
+    b = model.batch_correct(
+        DataLoader(reversed_ds, batch_size=4), _st_with_batches(st_ds), "sample", key_added="bc", **BC_KWARGS
+    )
+    np.testing.assert_allclose(a.obsm["bc"], b.obsm["bc"], rtol=1e-5, atol=1e-6)
+
+
+def test_batch_correct_epoch_cells_balanced_and_cover_all():
+    from cellpin.models._batch_correct import _epoch_cells
+
+    rng = np.random.default_rng(0)
+    big, small = np.arange(25), np.arange(25, 28)
+    orders = [rng.permutation(big), rng.permutation(small)]
+    epochs = [_epoch_cells(orders, 20, e) for e in range(3)]
+
+    for cells in epochs:
+        assert len(np.unique(cells)) == len(cells) == 13  # 10 of the big batch, all 3 of the small one
+        assert np.isin(small, cells).all()
+    assert not np.intersect1d(epochs[0], epochs[1])[:-3].size  # only the small batch repeats
+    np.testing.assert_array_equal(np.unique(np.concatenate(epochs)), np.arange(28))
+    np.testing.assert_array_equal(_epoch_cells(orders, None, 1), np.arange(28))
+
+
+@pytest.mark.parametrize("max_train_cells", [None, 4])
+def test_batch_correct_max_train_cells(small_datasets, max_train_cells):
+    sc_ds, st_ds = small_datasets
+    model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)
+    kwargs = {**BC_KWARGS, "max_train_cells": max_train_cells}
+    out = model.batch_correct(DataLoader(st_ds, batch_size=4), _st_with_batches(st_ds), "sample", **kwargs)
+    assert np.isfinite(out.obsm["X_cellpin_bc"]).all()
+    assert out.obsm["X_cellpin_bc"].shape[0] == len(st_ds)
+
+
+def test_batch_correct_validates_inputs(small_datasets):
+    sc_ds, st_ds = small_datasets
+    model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)
+    loader = DataLoader(st_ds, batch_size=4)
+
+    with pytest.raises(ValueError, match="not found"):
+        model.batch_correct(loader, _st_with_batches(st_ds), batch_key="nope", **BC_KWARGS)
+    one_batch = st_ds.adata.copy()
+    one_batch.obs["sample"] = "a"
+    with pytest.raises(ValueError, match="fewer than two"):
+        model.batch_correct(loader, one_batch, batch_key="sample", **BC_KWARGS)
+    with pytest.raises(ValueError, match="cells"):
+        model.batch_correct(loader, _st_with_batches(st_ds)[:4].copy(), batch_key="sample", **BC_KWARGS)
+    with pytest.raises(ValueError, match="n_warmup_epochs"):
+        model.batch_correct(loader, _st_with_batches(st_ds), batch_key="sample", n_epochs=2, n_warmup_epochs=2)

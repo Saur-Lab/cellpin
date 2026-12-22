@@ -50,7 +50,8 @@
 1. **Rerun the preflight.** Most bad results come from normalized input or poor gene overlap.
 2. **Check the reference.** Is it the same tissue and species? Does it contain the cell types present in the tissue? Does it have 20k or more cells?
    Are its labels any good? A poor reference is the most common cause of poor results.
-3. **Batch effects in the embedding** → set `batch_key`.
+3. **Batch effects in the embedding** → set `batch_key` for the reference. If spatial slides separate from each other,
+   compare with `model.batch_correct` (see SKILL.md, Step 5).
 4. **Batch size**: with more than 30k reference cells, use `batch_size=512` (or 1024 for very large atlases).
 5. **Loss curve**: only `NaN`, divergence, or a steadily climbing loss are real problems. A flat Stage 2 is normal.
    For real divergence, retrain with `save_checkpoints=True` and load the best (earlier) checkpoint (workflow.md → "Checkpoints").
