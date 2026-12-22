@@ -471,6 +471,32 @@ def test_batch_correct_reproducible_and_panel_order_safe(small_datasets):
     np.testing.assert_allclose(a.obsm["bc"], b.obsm["bc"], rtol=1e-5, atol=1e-6)
 
 
+def test_batch_correct_epoch_cells_balanced_and_cover_all():
+    from cellpin.models._batch_correct import _epoch_cells
+
+    rng = np.random.default_rng(0)
+    big, small = np.arange(25), np.arange(25, 28)
+    orders = [rng.permutation(big), rng.permutation(small)]
+    epochs = [_epoch_cells(orders, 20, e) for e in range(3)]
+
+    for cells in epochs:
+        assert len(np.unique(cells)) == len(cells) == 13  # 10 of the big batch, all 3 of the small one
+        assert np.isin(small, cells).all()
+    assert not np.intersect1d(epochs[0], epochs[1])[:-3].size  # only the small batch repeats
+    np.testing.assert_array_equal(np.unique(np.concatenate(epochs)), np.arange(28))
+    np.testing.assert_array_equal(_epoch_cells(orders, None, 1), np.arange(28))
+
+
+@pytest.mark.parametrize("max_train_cells", [None, 4])
+def test_batch_correct_max_train_cells(small_datasets, max_train_cells):
+    sc_ds, st_ds = small_datasets
+    model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)
+    kwargs = {**BC_KWARGS, "max_train_cells": max_train_cells}
+    out = model.batch_correct(DataLoader(st_ds, batch_size=4), _st_with_batches(st_ds), "sample", **kwargs)
+    assert np.isfinite(out.obsm["X_cellpin_bc"]).all()
+    assert out.obsm["X_cellpin_bc"].shape[0] == len(st_ds)
+
+
 def test_batch_correct_validates_inputs(small_datasets):
     sc_ds, st_ds = small_datasets
     model = CellPin(sc_dataset=sc_ds, config=MINIMAL_CONFIG)

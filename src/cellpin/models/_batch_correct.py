@@ -78,6 +78,23 @@ class _HeadEncoder(nn.Module):
         return q_m, q_v
 
 
+def _epoch_cells(batch_orders: list[np.ndarray], max_train_cells: int | None, epoch: int) -> np.ndarray:
+    """Training cells of one epoch: at most ``max_train_cells``, split evenly across batches.
+
+    ``batch_orders`` holds the shuffled cell indices of each batch. Every epoch continues where the
+    previous one stopped (wrapping around), so all cells are used after enough epochs. Batches
+    smaller than their share contribute all of their cells every epoch.
+    """
+    if max_train_cells is None:
+        return np.sort(np.concatenate(batch_orders))
+    share = int(np.ceil(max_train_cells / len(batch_orders)))
+    cells = [
+        order if len(order) <= share else np.take(order, np.arange(epoch * share, (epoch + 1) * share), mode="wrap")
+        for order in batch_orders
+    ]
+    return np.sort(np.concatenate(cells))
+
+
 def fit_batch_correction(
     encoder: nn.Module,
     dataset,
@@ -107,25 +124,9 @@ def fit_batch_correction(
     torch.manual_seed(random_state)
     n_batch = int(batch_codes.max()) + 1
 
-    # balanced training subsample: the budget is split evenly, so every batch contributes at
-    # most max_train_cells / n_batch cells (smaller batches contribute all of theirs)
-    per_batch = None if max_train_cells is None else int(np.ceil(max_train_cells / n_batch))
-    train_idx = []
-    for b in range(n_batch):
-        idx = np.flatnonzero(batch_codes == b)
-        if per_batch is not None and len(idx) > per_batch:
-            idx = rng.choice(idx, size=per_batch, replace=False)
-        train_idx.append(idx)
-    train_idx = np.sort(np.concatenate(train_idx))
-
+    batch_orders = [rng.permutation(np.flatnonzero(batch_codes == b)) for b in range(n_batch)]
     full = _PanelWithBatch(dataset, batch_codes, panel_from_batch)
-    loader = DataLoader(
-        torch.utils.data.Subset(full, train_idx.tolist()),
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        generator=torch.Generator().manual_seed(random_state),
-    )
+    shuffle_generator = torch.Generator().manual_seed(random_state)
 
     enc = _HeadEncoder(encoder).to(device)
     n_latent = enc.mean_encoder.out_features
@@ -142,6 +143,13 @@ def fit_batch_correction(
         for p in heads:
             p.requires_grad = joint
         dec.train()
+        loader = DataLoader(
+            torch.utils.data.Subset(full, _epoch_cells(batch_orders, max_train_cells, epoch).tolist()),
+            batch_size=batch_size,
+            shuffle=True,
+            num_workers=num_workers,
+            generator=shuffle_generator,
+        )
         sums = np.zeros(3)
         n_seen = 0
         for x, b in loader:

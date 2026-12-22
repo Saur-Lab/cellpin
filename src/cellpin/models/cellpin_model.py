@@ -1421,11 +1421,13 @@ class CellPin(pl.LightningModule):
             n_warmup_epochs: Initial epochs that train only the new decoder.
             kl_weight: Weight of the KL term. Higher removes more batch signal but also
                 compresses the latent further (fewer dimensions stay in use).
-            max_train_cells: Train on at most this many randomly chosen cells, split
-                evenly across batches (each batch contributes up to
-                ``max_train_cells / n_batches`` cells). This keeps the amount of training
-                roughly constant across datasets. ``None`` trains on all cells. The
-                embedding is always computed for every cell.
+            max_train_cells: Train on at most this many cells per epoch, split evenly
+                across batches (each batch contributes up to
+                ``max_train_cells / n_batches`` cells). Every epoch uses new cells until
+                all have been seen. This keeps the amount of training, and with it the
+                strength of the correction, roughly constant across datasets. ``None``
+                trains on all cells in every epoch, which takes longer and corrects more
+                strongly on large datasets. The embedding is always computed for every cell.
             batch_size: Training minibatch size.
             lr_heads: Learning rate for the encoder heads.
             lr_decoder: Learning rate for the new decoder.
